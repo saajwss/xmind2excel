@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>XMind 转 Excel 在线工具</title>
+  <style>
+    :root {
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --p1-bg: #fee2e2; --p1-fg: #b91c1c;
+      --p2-bg: #fef3c7; --p2-fg: #b45309;
+      --p3-bg: #dcfce7; --p3-fg: #15803d;
+      --p4-bg: #e0e7ff; --p4-fg: #3730a3;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .container {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 28px 20px 60px;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    header h1 {
+      margin: 0;
+      font-size: 24px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .badge-local {
+      font-size: 12px;
+      font-weight: 500;
+      background: #dbeafe;
+      color: #1e40af;
+      padding: 3px 10px;
+      border-radius: 999px;
+    }
+    .subtitle {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+    .dropzone {
+      background: var(--card);
+      border: 2px dashed #94a3b8;
+      border-radius: 14px;
+      padding: 34px 20px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .dropzone:hover, .dropzone.dragover {
+      border-color: var(--primary);
+      background: #eff6ff;
+    }
+    .dropzone input { display: none; }
+    .dropzone-title {
+      font-size: 17px;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+    .dropzone-hint {
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .rule-box {
+      margin-top: 14px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 16px;
+      font-size: 13px;
+      color: #334155;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .rule-box code {
+      background: #f1f5f9;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 12px;
+    }
+    .toolbar {
+      margin-top: 20px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      display: none;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    .toolbar.visible { display: flex; }
+    .toolbar-left, .toolbar-right {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+    .tabs {
+      display: inline-flex;
+      background: #f1f5f9;
+      padding: 3px;
+      border-radius: 8px;
+    }
+    .tab-btn {
+      border: none;
+      background: transparent;
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 13px;
+      cursor: pointer;
+      color: var(--muted);
+      font-weight: 500;
+    }
+    .tab-btn.active {
+      background: #fff;
+      color: var(--primary);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+    }
+    .btn {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      padding: 7px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .btn:hover { background: #f8fafc; }
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .search-input {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 12px;
+      font-size: 13px;
+      width: 220px;
+      outline: none;
+    }
+    .search-input:focus { border-color: var(--primary); }
+    .stats {
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .stats strong { color: var(--text); }
+    .table-wrap {
+      margin-top: 14px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: auto;
+      max-height: 68vh;
+      display: none;
+    }
+    .table-wrap.visible { display: block; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    thead th {
+      position: sticky;
+      top: 0;
+      background: #1e3a8a;
+      color: #fff;
+      text-align: left;
+      padding: 11px 12px;
+      font-weight: 600;
+      white-space: nowrap;
+      z-index: 1;
+    }
+    tbody td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    tbody tr:nth-child(even) { background: #f8fafc; }
+    tbody tr:hover { background: #eff6ff; }
+    .prio {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .prio-1 { background: var(--p1-bg); color: var(--p1-fg); }
+    .prio-2 { background: var(--p2-bg); color: var(--p2-fg); }
+    .prio-3 { background: var(--p3-bg); color: var(--p3-fg); }
+    .prio-other { background: var(--p4-bg); color: var(--p4-fg); }
+    .error-msg {
+      margin-top: 12px;
+      padding: 12px 16px;
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      color: #b91c1c;
+      border-radius: 10px;
+      font-size: 13px;
+      display: none;
+    }
+    .error-msg.visible { display: block; }
+    footer {
+      margin-top: 28px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>XMind 转 Excel 在线工具 <span class="badge-local">纯浏览器本地解析 · 零上传</span></h1>
+        <p class="subtitle">支持新版 XMind（Zen / 2020+）与旧版 XMind 8，打开网页即用，数据不离开本地浏览器</p>
+      </div>
+      <div>
+        <button class="btn" id="btnDemo" type="button">加载示例数据</button>
+      </div>
+    </header>
+
+    <label class="dropzone" id="dropzone">
+      <input type="file" id="fileInput" accept=".xmind" />
+      <div class="dropzone-title" id="dropTitle">点击选择或拖拽 .xmind 文件到这里</div>
+      <div class="dropzone-hint">自动按「主标题(产品) → 一级(模块) → 二级(共用用例标题) → 每个三级(优先级+括号前置条件+步骤) → 四级(预期结果)」拆分</div>
+    </label>
+
+    <div class="rule-box">
+      <div>
+        <strong>拆分规则：</strong>
+        <code>主标题=所属产品</code> → <code>一级=所属模块</code> → <code>二级=用例标题(可共用)</code> → <code>每个三级=独立用例(优先级标签 + 括号前置条件 + 测试步骤)</code> → <code>四级=预期结果(保留原序号)</code>
+      </div>
+    </div>
+
+    <div class="error-msg" id="errorBox"></div>
+
+    <div class="toolbar" id="toolbar">
+      <div class="toolbar-left">
+        <div class="tabs">
+          <button class="tab-btn active" data-mode="testcase" type="button">测试用例表（按三级拆分）</button>
+          <button class="tab-btn" data-mode="tree" type="button">通用思维导图层级表</button>
+        </div>
+        <span class="stats" id="statsText"></span>
+      </div>
+      <div class="toolbar-right">
+        <input class="search-input" id="searchInput" type="search" placeholder="搜索模块 / 标题 / 步骤..." />
+        <button class="btn" id="btnExportCsv" type="button">导出 CSV</button>
+        <button class="btn btn-primary" id="btnExportXlsx" type="button">导出 Excel (.xlsx)</button>
+      </div>
+    </div>
+
+    <div class="table-wrap" id="tableWrap">
+      <table>
+        <thead id="tableHead"></thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+    </div>
+
+    <footer>
+      纯前端静态运行 · 基于 JSZip 与 SheetJS 构建 · 可直接部署于 GitHub Pages
+    </footer>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
