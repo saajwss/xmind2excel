@@ -255,13 +255,13 @@
     <label class="dropzone" id="dropzone">
       <input type="file" id="fileInput" accept=".xmind" />
       <div class="dropzone-title" id="dropTitle">点击选择或拖拽 .xmind 文件到这里</div>
-      <div class="dropzone-hint">自动按「主标题(产品) → 一级(模块) → 二级(共用用例标题) → 每个三级(优先级 + 前置：前置条件\n测试步骤) → 四级(预期结果)」拆分</div>
+      <div class="dropzone-hint">自动按「主标题(产品) → 一级(模块) → 二级(默认用例标题) → 每个三级(优先级 + 可选「标题：」 + 可选「前置：」 + 测试步骤) → 四级(预期结果)」拆分</div>
     </label>
 
     <div class="rule-box">
       <div>
         <strong>拆分规则：</strong>
-        <code>主标题=所属产品</code> → <code>一级=所属模块</code> → <code>二级=用例标题(可共用)</code> → <code>每个三级=独立用例(优先级标签 + 「前置：前置条件」换行「测试步骤」)</code> → <code>四级=预期结果(保留原序号)</code>
+        <code>主标题=所属产品</code> → <code>一级=所属模块</code> → <code>二级=默认用例标题(可共用)</code> → <code>每个三级=独立用例(含「标题：」则覆盖用例标题；含「前置：」则拆为前置条件；其余为测试步骤)</code> → <code>四级=预期结果(保留原序号)</code>
       </div>
     </div>
 

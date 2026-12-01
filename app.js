@@ -2,6 +2,7 @@
   "use strict";
 
   const IGNORE_CHARS = new Set(["#", "!", "！"]);
+  const TITLE_LINE_RE = /^\s*(?:用例)?标题\s*[：:]\s*(.*)$/;
   const PRECOND_LINE_RE = /^\s*前置(?:条件)?\s*[：:]\s*(.*)$/;
   const LEADING_PAREN_RE = /^\s*[（(]([^）)]+)[）)]\s*/;
   const LABEL_PRIORITY_RE = /^[pP]?\s*([1-9])$/;
@@ -124,42 +125,45 @@
 
   function extractPreconditionsAndStep(rawText) {
     const text = (rawText || "").replace(/\r\n/g, "\n").replace(/\r/g, "\n").trim();
-    if (!text) return { preconditions: [], step: "" };
+    if (!text) return { customTitle: "", preconditions: [], step: "" };
 
     const lines = text.split("\n");
+    let customTitle = "";
     const preconditions = [];
     const stepLines = [];
-    let matchedPrefix = false;
+    let matchedPrecondPrefix = false;
 
     for (const line of lines) {
-      const m = PRECOND_LINE_RE.exec(line);
-      if (m) {
-        matchedPrefix = true;
+      const tm = TITLE_LINE_RE.exec(line);
+      if (tm) {
+        const content = tm[1].trim();
+        if (content) customTitle = content;
+        continue;
+      }
+      const pm = PRECOND_LINE_RE.exec(line);
+      if (pm) {
+        matchedPrecondPrefix = true;
+        const content = pm[1].trim();
+        if (content) preconditions.push(content);
+        continue;
+      }
+      stepLines.push(line);
+    }
+
+    let remaining = stepLines.join("\n").trim();
+
+    if (!matchedPrecondPrefix && remaining) {
+      // 兜底兼容：开头括号格式（如 （前置条件）测试步骤）
+      while (true) {
+        const m = LEADING_PAREN_RE.exec(remaining);
+        if (!m) break;
         const content = m[1].trim();
         if (content) preconditions.push(content);
-      } else {
-        stepLines.push(line);
+        remaining = remaining.slice(m[0].length).trim();
       }
     }
 
-    if (matchedPrefix) {
-      return {
-        preconditions,
-        step: stepLines.join("\n").trim(),
-      };
-    }
-
-    // 兜底兼容：开头括号格式（如 （前置条件）测试步骤）
-    let remaining = text;
-    while (true) {
-      const m = LEADING_PAREN_RE.exec(remaining);
-      if (!m) break;
-      const content = m[1].trim();
-      if (content) preconditions.push(content);
-      remaining = remaining.slice(m[0].length).trim();
-    }
-
-    return { preconditions, step: remaining };
+    return { customTitle, preconditions, step: remaining };
   }
 
   function getPriority(topic) {
@@ -243,11 +247,15 @@
               }
             }
 
+            let finalTitle = title;
             let stepText = "";
             let expectedText = "";
 
             if (l3) {
               const split = extractPreconditionsAndStep(l3.title);
+              if (split.customTitle) {
+                finalTitle = split.customTitle;
+              }
               for (const pre of split.preconditions) {
                 if (!preconditions.includes(pre)) preconditions.push(pre);
               }
@@ -265,7 +273,7 @@
               index: cases.length + 1,
               product,
               module: moduleName,
-              title,
+              title: finalTitle,
               priorityNum: p,
               priority: priorityText(p),
               preconditions: preconditions.length > 0 ? preconditions.join("\n") : "无",
@@ -565,7 +573,7 @@
                       children: {
                         attached: [
                           {
-                            title: "前置：用户已注册且账号正常\n1.输入正确手机号与验证码点击登录",
+                            title: "标题：手机号验证码正常登录\n前置：用户已注册且账号正常\n1.输入正确手机号与验证码点击登录",
                             markers: [{ markerId: "priority-1" }],
                             children: {
                               attached: [{ title: "1.登录成功并跳转到首页" }],
