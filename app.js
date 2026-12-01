@@ -2,8 +2,8 @@
   "use strict";
 
   const IGNORE_CHARS = new Set(["#", "!", "！"]);
+  const PRECOND_LINE_RE = /^\s*前置(?:条件)?\s*[：:]\s*(.*)$/;
   const LEADING_PAREN_RE = /^\s*[（(]([^）)]+)[）)]\s*/;
-  const ANY_PAREN_RE = /[（(]([^）)]+)[）)]/g;
   const LABEL_PRIORITY_RE = /^[pP]?\s*([1-9])$/;
 
   function shouldIgnore(title) {
@@ -123,32 +123,40 @@
   }
 
   function extractPreconditionsAndStep(rawText) {
-    const text = (rawText || "").trim();
+    const text = (rawText || "").replace(/\r\n/g, "\n").replace(/\r/g, "\n").trim();
     if (!text) return { preconditions: [], step: "" };
 
+    const lines = text.split("\n");
     const preconditions = [];
-    let remaining = text;
+    const stepLines = [];
+    let matchedPrefix = false;
 
+    for (const line of lines) {
+      const m = PRECOND_LINE_RE.exec(line);
+      if (m) {
+        matchedPrefix = true;
+        const content = m[1].trim();
+        if (content) preconditions.push(content);
+      } else {
+        stepLines.push(line);
+      }
+    }
+
+    if (matchedPrefix) {
+      return {
+        preconditions,
+        step: stepLines.join("\n").trim(),
+      };
+    }
+
+    // 兜底兼容：开头括号格式（如 （前置条件）测试步骤）
+    let remaining = text;
     while (true) {
       const m = LEADING_PAREN_RE.exec(remaining);
       if (!m) break;
       const content = m[1].trim();
       if (content) preconditions.push(content);
       remaining = remaining.slice(m[0].length).trim();
-    }
-
-    if (preconditions.length === 0) {
-      const matches = [];
-      let m;
-      ANY_PAREN_RE.lastIndex = 0;
-      while ((m = ANY_PAREN_RE.exec(remaining)) !== null) {
-        const cleaned = m[1].trim();
-        if (cleaned) matches.push(cleaned);
-      }
-      if (matches.length > 0) {
-        preconditions.push(...matches);
-        remaining = remaining.replace(ANY_PAREN_RE, "").trim();
-      }
     }
 
     return { preconditions, step: remaining };
@@ -557,21 +565,21 @@
                       children: {
                         attached: [
                           {
-                            title: "（用户已注册且账号正常）1.输入正确手机号与验证码点击登录",
+                            title: "前置：用户已注册且账号正常\n1.输入正确手机号与验证码点击登录",
                             markers: [{ markerId: "priority-1" }],
                             children: {
                               attached: [{ title: "1.登录成功并跳转到首页" }],
                             },
                           },
                           {
-                            title: "(已进入登录页)1.输入错误密码点击登录",
+                            title: "前置：已进入登录页\n1.输入错误密码点击登录",
                             markers: [{ markerId: "priority-2" }],
                             children: {
                               attached: [{ title: "1.提示“账号或密码错误”" }],
                             },
                           },
                           {
-                            title: "（账号已冻结）1.输入被冻结账号点击登录",
+                            title: "前置：账号已冻结\n1.输入被冻结账号点击登录",
                             markers: [{ markerId: "priority-3" }],
                             children: {
                               attached: [{ title: "1.禁止登录并提示账号已冻结" }],
@@ -592,7 +600,7 @@
                       children: {
                         attached: [
                           {
-                            title: "（存在一笔待支付订单）1.进入订单详情点击取消订单并确认",
+                            title: "前置：存在一笔待支付订单\n1.进入订单详情点击取消订单并确认",
                             labels: ["P2"],
                             children: {
                               attached: [
